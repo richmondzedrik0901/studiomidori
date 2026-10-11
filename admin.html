@@ -214,7 +214,7 @@
             <span style="font-size:12px;color:var(--text-soft);">When enabled, customers can select Delivery for advance orders. Otherwise, advance orders are Pickup only.</span>
           </span>
         </label>
-        
+
         <label style="display:flex;align-items:flex-start;gap:12px;padding:14px;background:var(--green-50,#f0fdf4);border-radius:var(--radius-sm);border:1px solid var(--green-200,#bbf7d0);cursor:pointer;margin-top:12px;">
           <input type="checkbox" id="admin-limit-delivery-area" style="width:20px;height:20px;accent-color:var(--green-600);flex-shrink:0;margin-top:2px;" onchange="toggleDeliveryLimit(event)" />
           <span style="line-height:1.5; width:100%;">
@@ -229,6 +229,42 @@
             </div>
           </span>
         </label>
+
+        <!-- Delivery Fee Pricing & Calculation -->
+        <div style="margin-top:16px;padding:16px;background:#ffffff;border-radius:var(--radius-sm);border:1px solid var(--border,#e2e8f0);">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <span style="font-size:18px;">🛵</span>
+            <strong style="font-size:14px;color:var(--text-dark,#1e293b);">Delivery Fee Pricing &amp; Computation</strong>
+          </div>
+          <p style="font-size:12px;color:var(--text-soft);margin-bottom:14px;line-height:1.4;">
+            Configure how the delivery fee is calculated at checkout based on distance from Studio Midori.
+          </p>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:14px;">
+            <div>
+              <label for="admin-fee-base" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;color:var(--text-dark,#334155);">Base Delivery Fee (₱)</label>
+              <div style="position:relative;">
+                <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-soft);font-weight:700;font-size:13px;">₱</span>
+                <input type="number" id="admin-fee-base" min="0" step="1" placeholder="25" style="width:100%;padding:8px 10px 8px 26px;border:1.5px solid var(--border,#cbd5e1);border-radius:var(--radius-sm);font-size:13px;font-weight:600;" onchange="saveDeliveryFeeSettings()" />
+              </div>
+              <span style="font-size:11px;color:var(--text-soft);">Initial base charge (default: ₱25)</span>
+            </div>
+
+            <div>
+              <label for="admin-fee-per-km" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;color:var(--text-dark,#334155);">Rate per Kilometer (₱ / km)</label>
+              <div style="position:relative;">
+                <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-soft);font-weight:700;font-size:13px;">₱</span>
+                <input type="number" id="admin-fee-per-km" min="0" step="0.5" placeholder="10" style="width:100%;padding:8px 10px 8px 26px;border:1.5px solid var(--border,#cbd5e1);border-radius:var(--radius-sm);font-size:13px;font-weight:600;" onchange="saveDeliveryFeeSettings()" />
+              </div>
+              <span style="font-size:11px;color:var(--text-soft);">Added for each km (default: ₱10)</span>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;padding:10px 12px;background:var(--green-50,#f0fdf4);border-radius:var(--radius-sm);border:1px dashed var(--green-300,#86efac);font-size:12px;color:var(--green-800,#166534);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span>💡 <strong>Current Formula:</strong> Total Fee = Base Fee + (Rate/km × Distance)</span>
+            <button type="button" class="admin-secondary-btn" style="padding:4px 10px;font-size:11px;border-radius:4px;" onclick="saveDeliveryFeeSettings()">Save Fee Rates</button>
+          </div>
+        </div>
       </div>
     </div>
 

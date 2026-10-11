@@ -103,6 +103,11 @@ function listenToMenu() {
   onValue(settingsRef, (snapshot) => {
     storeSettings = snapshot.exists() ? snapshot.val() : {};
     if (window.reapplyDateMin) window.reapplyDateMin();
+    const curLat = $('delivery-lat')?.value;
+    const curLng = $('delivery-lng')?.value;
+    if (curLat && curLng && !isNaN(parseFloat(curLat)) && !isNaN(parseFloat(curLng))) {
+      calculateDistanceFee(parseFloat(curLat), parseFloat(curLng));
+    }
   }, (err) => console.warn('Could not load settings:', err));
 
   // 5. Orders (for best selling products)
@@ -951,7 +956,9 @@ function haversineKm(lat1, lng1, lat2, lng2) {
 
 function calculateDistanceFee(lat, lng) {
   const km = haversineKm(STORE_LAT, STORE_LNG, lat, lng);
-  DELIVERY_FEE = Math.round(FEE_BASE + FEE_PER_KM * km);
+  const base = (storeSettings && storeSettings.deliveryFeeBase !== undefined) ? Number(storeSettings.deliveryFeeBase) : FEE_BASE;
+  const perKm = (storeSettings && storeSettings.deliveryFeePerKm !== undefined) ? Number(storeSettings.deliveryFeePerKm) : FEE_PER_KM;
+  DELIVERY_FEE = Math.round(base + perKm * km);
 
   isOutsideDeliveryLimit = false;
   const limitEnabled = storeSettings.limitDeliveryArea;

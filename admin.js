@@ -804,6 +804,15 @@ function startListeningMenu() {
       maxKmSlider.value = maxKm;
       maxKmDisplay.textContent = maxKm + ' km';
     }
+
+    const feeBaseInput = document.getElementById('admin-fee-base');
+    const feePerKmInput = document.getElementById('admin-fee-per-km');
+    if (feeBaseInput) {
+      feeBaseInput.value = (settings.deliveryFeeBase !== undefined) ? settings.deliveryFeeBase : 25;
+    }
+    if (feePerKmInput) {
+      feePerKmInput.value = (settings.deliveryFeePerKm !== undefined) ? settings.deliveryFeePerKm : 10;
+    }
   });
 
   // 5. Listen for Vouchers
@@ -890,6 +899,33 @@ window.saveDeliveryMaxKm = async function(val) {
   } catch (err) {
     console.error('Failed to update distance:', err);
     showToast('Failed to update setting.');
+  }
+};
+
+window.saveDeliveryFeeSettings = async function() {
+  const feeBaseInput = document.getElementById('admin-fee-base');
+  const feePerKmInput = document.getElementById('admin-fee-per-km');
+  const feeBase = feeBaseInput ? parseFloat(feeBaseInput.value) : 25;
+  const feePerKm = feePerKmInput ? parseFloat(feePerKmInput.value) : 10;
+
+  if (isNaN(feeBase) || feeBase < 0) {
+    showToast('Please enter a valid base delivery fee.');
+    return;
+  }
+  if (isNaN(feePerKm) || feePerKm < 0) {
+    showToast('Please enter a valid rate per kilometer.');
+    return;
+  }
+
+  try {
+    await update(ref(db, 'menu/settings'), {
+      deliveryFeeBase: feeBase,
+      deliveryFeePerKm: feePerKm
+    });
+    showToast('Delivery fee rates updated ✓');
+  } catch (err) {
+    console.error('Failed to update delivery fee settings:', err);
+    showToast('Failed to save delivery fee rates.');
   }
 };
 
