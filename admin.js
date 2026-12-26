@@ -5,7 +5,7 @@
 import { cacheTheme } from './store-theme.js';
 import { db } from './firebase.js';
 import {
-  ref, onValue, update, set, remove, get, query, orderByChild, push,
+  ref, onValue, update, set, remove, get, query, orderByChild, push, runTransaction,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js';
 
 const STATUSES = ['NEW', 'PREPARING', 'READY', 'COMPLETED'];
@@ -1049,7 +1049,6 @@ function getAllAdminVouchers() {
           validUntil: v.validUntil || null,
           createdAt: v.createdAt || null,
           active: v.active !== false,
-          limitPerCustomer: v.limitPerCustomer !== false,
           strictMobileLimit: !!v.strictMobileLimit,
           usedBy: usedByObj,
           usedDevices: usedDevicesObj,
@@ -1122,9 +1121,7 @@ window.renderAdminVouchers = function() {
     }
 
     const usedCount = v.redemptionCount || 0;
-    const limitPill = v.limitPerCustomer !== false
-      ? `<span class="admin-voucher-limit-pill" title="Limited to 1 redemption per customer mobile/device">🛡️ 1 use/customer (${usedCount} redeemed)</span>`
-      : `<span class="admin-voucher-limit-pill unlimited" title="Unlimited redemptions per customer">♾️ Unlimited uses (${usedCount} redeemed)</span>`;
+    const limitPill = `<span class="admin-voucher-limit-pill">1 use/device (${usedCount} redeemed)</span>`;
 
     return `
       <div class="admin-voucher-card ${isActive ? '' : 'inactive'}" id="admin-voucher-${v.code}">
@@ -1175,11 +1172,6 @@ window.generateRandomVoucherCode = function() {
   codeInput.focus();
 };
 
-window.toggleStrictMobileCard = function(show) {
-  const card = document.getElementById('voucher-strict-mobile-card');
-  if (card) card.style.display = show ? 'flex' : 'none';
-};
-
 window.openAddVoucherModal = function() {
   editingVoucherCode = null;
   const form = document.getElementById('voucher-form');
@@ -1207,12 +1199,8 @@ window.openAddVoucherModal = function() {
     dateInput.min = today;
   }
 
-  const limitInput = document.getElementById('voucher-limit-per-customer');
-  if (limitInput) limitInput.checked = true;
-
   const strictInput = document.getElementById('voucher-strict-mobile-limit');
   if (strictInput) strictInput.checked = false;
-  window.toggleStrictMobileCard(true);
 
   // Set default chip to Never Expires
   document.querySelectorAll('.validity-chip').forEach(btn => {
@@ -1268,12 +1256,8 @@ window.openEditVoucherModal = function(code) {
   const activeInput = document.getElementById('voucher-active-input');
   if (activeInput) activeInput.checked = v.active !== false;
 
-  const limitInput = document.getElementById('voucher-limit-per-customer');
-  if (limitInput) limitInput.checked = v.limitPerCustomer !== false;
-
   const strictInput = document.getElementById('voucher-strict-mobile-limit');
   if (strictInput) strictInput.checked = !!v.strictMobileLimit;
-  window.toggleStrictMobileCard(v.limitPerCustomer !== false);
 
   const dateInput = document.getElementById('voucher-expiry-date');
   if (dateInput) {
@@ -1439,7 +1423,6 @@ window.saveVoucher = async function(e) {
   const minSpendInput = document.getElementById('voucher-min-spend-input');
   const descInput = document.getElementById('voucher-desc-input');
   const activeInput = document.getElementById('voucher-active-input');
-  const limitInput = document.getElementById('voucher-limit-per-customer');
   const strictInput = document.getElementById('voucher-strict-mobile-limit');
   const saveBtn = document.getElementById('save-voucher-btn');
 
@@ -1482,17 +1465,12 @@ window.saveVoucher = async function(e) {
     description: (descInput?.value || '').trim(),
     createdAt: existingVoucher.createdAt || new Date().toISOString(),
     active: activeInput ? activeInput.checked : true,
-    limitPerCustomer: limitInput ? limitInput.checked : true,
-    strictMobileLimit: limitInput && limitInput.checked && strictInput ? strictInput.checked : false,
-    usedBy: existingVoucher.usedBy || {},
-    usedDevices: existingVoucher.usedDevices || {},
-    usedMobiles: existingVoucher.usedMobiles || {},
-    redemptionCount: existingVoucher.redemptionCount || 0,
+    limitPerCustomer: true,
+    strictMobileLimit: !!strictInput?.checked,
+    validDays,
+    validUntil,
     updatedAt: Date.now()
   };
-
-  if (validDays) payload.validDays = validDays;
-  if (validUntil) payload.validUntil = validUntil;
 
   if (saveBtn) {
     saveBtn.disabled = true;
@@ -1500,12 +1478,21 @@ window.saveVoucher = async function(e) {
   }
 
   try {
-    // If editing and code was renamed, delete the old node
     if (isEditing && oldCode && oldCode !== code) {
-      await remove(ref(db, `vouchers/${oldCode}`));
+      const result = await runTransaction(ref(db, 'vouchers'), current => {
+        if (!current?.[oldCode] || current[code] || current[oldCode].pendingRedemptions) return;
+        current[code] = { ...current[oldCode], ...payload };
+        delete current[oldCode];
+        return current;
+      });
+      if (!result.committed) {
+        showToast('Cannot rename. Check the code and wait for pending orders.');
+        return;
+      }
+    } else {
+      // A form edit must never overwrite a redemption made while the form was open.
+      await update(ref(db, `vouchers/${code}`), payload);
     }
-
-    await set(ref(db, `vouchers/${code}`), payload);
     editingVoucherCode = null;
     window.closeVoucherModal();
     showToast(`Voucher "${code}" ${isEditing ? 'updated' : 'saved'} successfully! ✓`);
@@ -1552,6 +1539,7 @@ window.resetVoucherUsage = async function(code) {
     await update(ref(db, `vouchers/${code}`), {
       usedBy: null,
       usedDevices: null,
+      pendingRedemptions: null,
       usedMobiles: null,
       redemptionCount: 0,
       updatedAt: Date.now()

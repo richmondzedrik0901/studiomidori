@@ -6,7 +6,7 @@ import { displayClosure } from './store-availability.js';
 import { applyTheme, themeUnavailable } from './store-theme.js';
 import { db } from './firebase.js';
 import {
-  ref, push, get, onValue, set, update, onDisconnect,
+  ref, push, get, onValue, set, update, onDisconnect, runTransaction, increment,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js';
 import { sendOrderNotification } from './notification.js';
 
@@ -27,6 +27,7 @@ let storeSettings = {};   // loaded from Firebase only
 let selectedCategory = 'all'; // 'all', 'matcha', 'hojicha'
 let bestSellingProductNames = [];
 let firebaseVouchers = {};
+let placingOrder = false;
 let menuState = 'loading';
 let isUserCustomTime = false;
 
@@ -165,8 +166,7 @@ function listenToMenu() {
   const vouchersRef = ref(db, 'vouchers');
   onValue(vouchersRef, (snapshot) => {
     firebaseVouchers = snapshot.exists() ? snapshot.val() : {};
-    renderVoucherElements();
-    updateSummary();
+    if (!placingOrder) updateSummary();
   }, (err) => console.warn('Could not load vouchers:', err));
 }
 
@@ -1262,48 +1262,17 @@ function normalizePhoneNumber(raw) {
 }
 
 function getOrCreateDeviceId() {
-  let devId = '';
   try {
-    devId = localStorage.getItem('midori_device_id');
-    if (!devId) {
-      devId = 'dev_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
-      localStorage.setItem('midori_device_id', devId);
+    let id = localStorage.getItem('midori_device_id');
+    if (!id) {
+      id = 'dev_' + Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem('midori_device_id', id);
     }
-  } catch (e) {
-    devId = 'dev_temp_' + Date.now();
+    return /^dev_[a-zA-Z0-9_-]+$/.test(id) ? id : null;
+  } catch {
+    // A temporary ID would let this browser redeem the same code repeatedly.
+    return null;
   }
-  return devId;
-}
-
-function getLocalUsedVouchers() {
-  try {
-    const list = JSON.parse(localStorage.getItem('midori_used_vouchers') || '[]');
-    return Array.isArray(list) ? list : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-function markVoucherAsUsedLocally(code) {
-  if (!code) return;
-  try {
-    const list = getLocalUsedVouchers();
-    const upper = code.toUpperCase();
-    if (!list.includes(upper)) {
-      list.push(upper);
-      localStorage.setItem('midori_used_vouchers', JSON.stringify(list));
-    }
-  } catch (e) { }
-}
-
-function removeLocalUsedVoucher(code) {
-  if (!code) return;
-  try {
-    const list = getLocalUsedVouchers();
-    const upper = code.toUpperCase();
-    const filtered = list.filter(c => c !== upper);
-    localStorage.setItem('midori_used_vouchers', JSON.stringify(filtered));
-  } catch (e) { }
 }
 
 function getCustomerMobile() {
@@ -1317,36 +1286,16 @@ function getCustomerMobile() {
 }
 
 function checkVoucherCustomerUsage(voucher, phone = null) {
-  if (!voucher || voucher.limitPerCustomer === false) {
-    return { hasUsed: false };
-  }
-  const upperCode = (voucher.code || '').toUpperCase();
+  if (!voucher) return { hasUsed: false };
   const devId = getOrCreateDeviceId();
-
-  // 1. Check if current device has redeemed in Firebase
-  const deviceUsedInDb = !!(
-    (voucher.usedDevices && voucher.usedDevices[devId]) ||
-    (voucher.usedBy && voucher.usedBy[devId])
-  );
-
-  // 2. Synchronize with localStorage
-  const localUsed = getLocalUsedVouchers();
-  const hasLocalRecord = localUsed.includes(upperCode);
-
-  // If voucher has been reset in Firebase (redemptionCount 0 or no device records) and this device isn't in DB,
-  // clean up local storage cache so the device is immediately unblocked
-  const isResetInDb = voucher.redemptionCount === 0 || (!voucher.usedDevices && !voucher.usedBy);
-  if (isResetInDb && !deviceUsedInDb) {
-    if (hasLocalRecord) removeLocalUsedVoucher(upperCode);
-  } else if (hasLocalRecord || deviceUsedInDb) {
-    if (deviceUsedInDb && !hasLocalRecord) markVoucherAsUsedLocally(upperCode);
-    return {
-      hasUsed: true,
-      reason: `This device has already redeemed voucher "${voucher.code}". Limited to 1 use per customer.`
-    };
+  if (!devId) {
+    return { hasUsed: true, unavailable: true, reason: 'Allow site storage to use vouchers on this device.' };
+  }
+  if (voucher.usedDevices?.[devId] || voucher.usedBy?.[devId]) {
+    return { hasUsed: true, reason: 'This device has already used this voucher.' };
   }
 
-  // 3. Optional strict mobile check (only if explicitly enabled on the voucher)
+  // Optional strict mobile check (only if explicitly enabled on the voucher)
   if (voucher.strictMobileLimit) {
     const mobileToTest = phone ? normalizePhoneNumber(phone) : getCustomerMobile();
     if (mobileToTest && mobileToTest.length >= 10) {
@@ -1357,7 +1306,7 @@ function checkVoucherCustomerUsage(voucher, phone = null) {
       if (mobileUsedInDb) {
         return {
           hasUsed: true,
-          reason: `Mobile number (${mobileToTest}) has already used voucher "${voucher.code}". Limited to 1 use per customer.`
+          reason: 'This mobile number has already used this voucher.'
         };
       }
     }
@@ -1381,7 +1330,7 @@ function getAllVouchers() {
           validUntil: v.validUntil || null,
           createdAt: v.createdAt || null,
           active: v.active !== false,
-          limitPerCustomer: v.limitPerCustomer !== false,
+          key: k,
           strictMobileLimit: !!v.strictMobileLimit,
           usedBy: v.usedBy || {},
           usedDevices: v.usedDevices || {},
@@ -1399,7 +1348,7 @@ function computeDiscount(voucher, subtotal, deliveryFee, isDelivery, phone = nul
     return { discountAmount: 0, isValid: false, reason: 'This voucher is currently inactive or not found.' };
   }
 
-  // Anti-Spam Check: 1 use per customer
+  // One redemption per device for every code, including older unlimited vouchers.
   const usageCheck = checkVoucherCustomerUsage(voucher, phone);
   if (usageCheck.hasUsed) {
     return { discountAmount: 0, isValid: false, reason: usageCheck.reason };
@@ -1469,7 +1418,7 @@ window.showLockedVoucherHint = function (code, shortfall, minSpend) {
 };
 
 window.showAlreadyUsedVoucherHint = function (code) {
-  const msg = `🚫 Voucher "${code}" was already redeemed. This promotion is limited to 1 use per customer.`;
+  const msg = checkVoucherCustomerUsage(getAllVouchers()[code]).reason || 'One use per device.';
   showVoucherMsg(msg, 'error', 'both');
 };
 
@@ -1520,13 +1469,13 @@ function renderVoucherElements(currentVoucher, discountAmount, subtotal) {
       return `
       <button type="button" class="voucher-chip used" aria-disabled="true"
         onclick="window.showAlreadyUsedVoucherHint('${v.code}')"
-        title="You have already redeemed voucher ${v.code}">
+        title="${usageCheck.reason}">
         <span class="voucher-chip-row">
           <span>🚫</span>
           <strong>${v.code}</strong>
-          <span class="voucher-chip-badge" style="background:#fee2e2;color:#991b1b;">Used</span>
+          <span class="voucher-chip-badge" style="background:#fee2e2;color:#991b1b;">${usageCheck.unavailable ? 'Unavailable' : 'Used'}</span>
         </span>
-        <span class="voucher-chip-used-hint">Already redeemed · 1 use per customer</span>
+        <span class="voucher-chip-used-hint">${usageCheck.reason}</span>
       </button>
     `;
     }
@@ -1630,7 +1579,7 @@ window.applyVoucherCode = function (source, codeOverride) {
     return;
   }
 
-  // Check 1 use per customer anti-spam limit
+  // Check 1 use per device anti-spam limit
   const usageCheck = checkVoucherCustomerUsage(voucher);
   if (usageCheck.hasUsed) {
     showVoucherMsg(usageCheck.reason, 'error', source);
@@ -1816,7 +1765,7 @@ function updateSummary() {
     window.updateCashChangeFeedback();
   }
 
-  renderVoucherElements(currentVoucher, discountAmount, subtotal);
+  renderVoucherElements(state.voucherCode ? currentVoucher : null, discountAmount, subtotal);
 
   // 6. Update Sticky Cart on Mobile & Desktop
   if (stickyCart) {
@@ -1858,7 +1807,7 @@ function updateSummary() {
 
   // Disable checkout button if outside range
   const checkoutBtn = $('place-order-btn');
-  if (checkoutBtn) {
+  if (checkoutBtn && !placingOrder) {
     if (isDelivery && isOutsideDeliveryLimit) {
       checkoutBtn.disabled = true;
       checkoutBtn.textContent = 'Out of Delivery Range';
@@ -2365,8 +2314,71 @@ function validateForm() {
 }
 
 // ── Place Order ──────────────────────────────────────────────────────
+async function saveVoucherOrder(order, key) {
+  const deviceId = getOrCreateDeviceId();
+  if (!deviceId) throw new Error('Allow site storage to use vouchers on this device.');
+  const mobile = normalizePhoneNumber(order.mobile);
+  const orderKey = push(ref(db, 'orders')).key;
+  const path = 'vouchers/' + key;
+  const pending = path + '/pendingRedemptions/' + orderKey;
+  // Each cleanup path belongs only to this attempt, including after a tab closes.
+  const cleanup = onDisconnect(ref(db, pending));
+  await cleanup.remove();
+  try {
+    const busy = 'This voucher is already being used in another checkout.';
+    let reason = 'Voucher changed. Please check the discount before ordering.';
+
+    // Serialize competing checkouts for this code, without locking unrelated vouchers.
+    const claim = await runTransaction(ref(db, path), voucher => {
+      if (!voucher || voucher.deleted || voucher.code?.toUpperCase() !== order.voucherCode) return;
+      const check = computeDiscount(voucher, order.subtotal, order.deliveryFee, order.deliveryType === 'delivery', mobile);
+      if (!check.isValid || check.discountAmount !== order.discountAmount) {
+        reason = check.reason || reason;
+        return;
+      }
+      if (deviceId !== getOrCreateDeviceId()) {
+        reason = 'Please reload the page to verify this device.';
+        return;
+      }
+      const claims = voucher.pendingRedemptions || {};
+      if (Object.values(claims).some(c => c.deviceId === deviceId || (voucher.strictMobileLimit && c.mobile === mobile))) {
+        reason = busy;
+        return;
+      }
+      claims[orderKey] = { deviceId, mobile };
+      voucher.pendingRedemptions = claims;
+      return voucher;
+    }, { applyLocally: false });
+    if (!claim.committed) throw new Error(reason);
+
+    try {
+      if (!availabilityReady || (storeSettings.storeClosed && order.orderDate === getTodayDateString()) ||
+          isBlackoutDate(order.orderDate) || order.orderDate !== $('order-date').value) {
+        throw new Error('Please check your order date and try again.');
+      }
+      const record = { orderNumber: order.orderNumber, redeemedAt: new Date().toISOString() };
+      // The order and the permanent redemption must succeed or fail together.
+      await update(ref(db), {
+        ['orders/' + orderKey]: order,
+        [path + '/usedDevices/' + deviceId]: record,
+        [path + '/usedMobiles/' + mobile]: record,
+        [path + '/redemptionCount']: increment(1),
+        [path + '/lastRedeemedAt']: record.redeemedAt,
+        [pending]: null,
+      });
+      return orderKey;
+    } catch (error) {
+      await set(ref(db, pending), null);
+      throw error;
+    }
+  } finally {
+    cleanup.cancel().catch(error => console.warn('Voucher cleanup:', error));
+  }
+}
+
 async function placeOrder() {
-  if (!canPlaceOrder() || !validateForm()) return;
+  if (placingOrder || !canPlaceOrder() || !validateForm()) return;
+  placingOrder = true;
 
   const btn = $('place-order-btn');
   btn.disabled = true;
@@ -2401,25 +2413,16 @@ async function placeOrder() {
 
     const deliveryFee = state.deliveryType === 'delivery' ? DELIVERY_FEE : 0;
 
-    // Voucher discount calculation & anti-spam validation
+    // Revalidate the selected voucher at checkout.
     const vouchers = getAllVouchers();
     const currentVoucher = state.voucherCode ? vouchers[state.voucherCode] : null;
 
-    if (currentVoucher) {
-      const customerMobile = $('mobile-number').value.trim().replace(/[\s-]/g, '');
-      const usageCheck = checkVoucherCustomerUsage(currentVoucher, customerMobile);
-      if (usageCheck.hasUsed) {
-        showToast(`⚠️ ${usageCheck.reason}`);
-        showVoucherMsg(usageCheck.reason, 'error', 'both');
-        state.voucherCode = null;
-        updateSummary();
-        btn.disabled = false;
-        btn.textContent = '🍵 Place Order';
-        return;
-      }
-    }
-
     const discountRes = currentVoucher ? computeDiscount(currentVoucher, subtotal, deliveryFee, state.deliveryType === 'delivery', $('mobile-number')?.value) : { discountAmount: 0 };
+    if (state.voucherCode && !discountRes.isValid) {
+      const message = discountRes.reason || 'Please check the voucher before ordering.';
+      showVoucherMsg(message, 'error', 'both');
+      throw new Error(message);
+    }
     const discountAmount = discountRes.isValid ? discountRes.discountAmount : 0;
     const total = Math.max(0, subtotal + deliveryFee - discountAmount);
 
@@ -2460,7 +2463,6 @@ async function placeOrder() {
       total,
     };
 
-    // Save to Firebase with a timeout
     // Recheck after asynchronous order-number generation, before writing a new order.
     if (requestedDate <= getTodayDateString()) {
       const latest = await get(ref(db, 'menu/settings/storeClosed'));
@@ -2472,46 +2474,15 @@ async function placeOrder() {
     if (!availabilityReady || requestedDate !== $('order-date').value || isBlackoutDate(requestedDate)) {
       throw new Error('Please check your order date and try again.');
     }
-    const pushPromise = push(ref(db, 'orders'), order);
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Connection timed out. Check your Firebase database connection or rules.')), 10000)
-    );
-    const pushRef = await Promise.race([pushPromise, timeoutPromise]);
-    const orderKey = pushRef.key;
-
-    // Record voucher redemption to prevent reuse (1 use per customer)
+    let orderKey;
     if (order.voucherCode) {
-      try {
-        const cleanMobile = normalizePhoneNumber(order.mobile);
-        const devId = getOrCreateDeviceId();
-        const nowIso = new Date().toISOString();
-        const redemptionData = {
-          orderNumber: order.orderNumber,
-          redeemedAt: nowIso,
-          customerName: order.name,
-        };
-
-        const updates = {};
-        if (devId) {
-          updates[`vouchers/${order.voucherCode}/usedDevices/${devId}`] = { ...redemptionData, mobile: cleanMobile };
-          updates[`vouchers/${order.voucherCode}/usedBy/${devId}`] = { ...redemptionData, mobile: cleanMobile };
-        }
-        if (cleanMobile && cleanMobile.length >= 10) {
-          updates[`vouchers/${order.voucherCode}/usedMobiles/${cleanMobile}`] = { ...redemptionData, deviceId: devId };
-          updates[`vouchers/${order.voucherCode}/usedBy/${cleanMobile}`] = { ...redemptionData, deviceId: devId };
-        }
-
-        const v = vouchers[order.voucherCode];
-        const nextCount = (v?.redemptionCount || 0) + 1;
-        updates[`vouchers/${order.voucherCode}/redemptionCount`] = nextCount;
-        updates[`vouchers/${order.voucherCode}/lastRedeemedAt`] = nowIso;
-
-        await update(ref(db), updates);
-        markVoucherAsUsedLocally(order.voucherCode);
-      } catch (redemptionErr) {
-        console.warn('Could not record voucher redemption to Firebase:', redemptionErr);
-        markVoucherAsUsedLocally(order.voucherCode);
-      }
+      orderKey = await saveVoucherOrder(order, currentVoucher.key);
+    } else {
+      const timeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Connection timed out. Check your connection.')), 10000)
+      );
+      const saved = await Promise.race([push(ref(db, 'orders'), order), timeout]);
+      orderKey = saved.key;
     }
 
     // Send webhook notification (non-blocking)
@@ -2573,6 +2544,9 @@ async function placeOrder() {
     }
     btn.disabled = false;
     btn.textContent = '🍵 Place Order';
+  } finally {
+    placingOrder = false;
+    updateSummary();
   }
 }
 
@@ -3148,6 +3122,7 @@ function recordTrafficVisit() {
   try {
     const today = typeof getTodayDateString === 'function' ? getTodayDateString() : new Date().toISOString().split('T')[0];
     const devId = getOrCreateDeviceId();
+    if (!devId) return;
     const lastVisitKey = 'midori_traffic_' + today;
     if (!localStorage.getItem(lastVisitKey)) {
       localStorage.setItem(lastVisitKey, '1');

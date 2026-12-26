@@ -1046,25 +1046,15 @@
             </div>
           </label>
 
-          <!-- Section 6: Limit 1 Use Per Customer Switch -->
-          <label class="voucher-switch-card" for="voucher-limit-per-customer">
+          <div class="voucher-switch-card">
             <div class="voucher-switch-info">
-              <div class="voucher-switch-title">
-                <span>🛡️</span>
-                <span>Limit 1 Use Per Customer (Device-Level)</span>
-              </div>
-              <div class="voucher-switch-desc">
-                Limits redemption to 1 order per customer device. Does not affect other users or devices.
-              </div>
+              <div class="voucher-switch-title">One use per device</div>
+              <div class="voucher-switch-desc">Each browser can redeem this code once, even if the phone number changes.</div>
             </div>
-            <div class="switch-control">
-              <input type="checkbox" id="voucher-limit-per-customer" checked onchange="window.toggleStrictMobileCard ? window.toggleStrictMobileCard(this.checked) : null" />
-              <span class="switch-slider"></span>
-            </div>
-          </label>
+          </div>
 
           <!-- Section 7: Optional Strict Mobile Check -->
-          <label class="voucher-switch-card" for="voucher-strict-mobile-limit" id="voucher-strict-mobile-card" style="display:none;background:#f8fafc;border-color:#e2e8f0;margin-top:6px;">
+          <label class="voucher-switch-card" for="voucher-strict-mobile-limit" style="display:flex;background:#f8fafc;border-color:#e2e8f0;margin-top:6px;">
             <div class="voucher-switch-info">
               <div class="voucher-switch-title" style="font-size:12.5px;">
                 <span>📱</span>
