@@ -2,6 +2,7 @@
  * app.js – Studio Midori Order Page Logic (Category Separation & Add-ons)
  */
 
+import { applyTheme, themeUnavailable } from './store-theme.js';
 import { db } from './firebase.js';
 import {
   ref, push, get, onValue, set, update, onDisconnect,
@@ -25,7 +26,7 @@ let storeSettings = {};   // loaded from Firebase only
 let selectedCategory = 'all'; // 'all', 'matcha', 'hojicha'
 let bestSellingProductNames = [];
 let firebaseVouchers = {};
-let menuLoaded = false;
+let menuState = 'loading';
 let isUserCustomTime = false;
 
 let savedState = {};
@@ -81,12 +82,13 @@ function listenToMenu() {
   // 2. Products — always reflect Firebase (including empty)
   const productsRef = ref(db, 'menu/products');
   onValue(productsRef, (snapshot) => {
-    menuLoaded = true;
+    menuState = 'ready';
     products = snapshot.exists() ? Object.values(snapshot.val()) : [];
     buildProductList();
     updateSummary();
   }, (err) => {
-    menuLoaded = true;
+    menuState = 'error';
+    buildProductList();
     console.warn('Could not load products:', err);
   });
 
@@ -102,13 +104,14 @@ function listenToMenu() {
   const settingsRef = ref(db, 'menu/settings');
   onValue(settingsRef, (snapshot) => {
     storeSettings = snapshot.exists() ? snapshot.val() : {};
+    applyTheme(storeSettings.christmasTheme === true);
     if (window.reapplyDateMin) window.reapplyDateMin();
     const curLat = $('delivery-lat')?.value;
     const curLng = $('delivery-lng')?.value;
     if (curLat && curLng && !isNaN(parseFloat(curLat)) && !isNaN(parseFloat(curLng))) {
       calculateDistanceFee(parseFloat(curLat), parseFloat(curLng));
     }
-  }, (err) => console.warn('Could not load settings:', err));
+  }, themeUnavailable);
 
   // 5. Orders (for best selling products)
   const ordersRef = ref(db, 'orders');
@@ -174,11 +177,14 @@ function buildProductList() {
   const container = $('product-list');
   if (!container) return;
 
-  if (!menuLoaded && products.length === 0) {
-    // Keep skeleton loading placeholder while waiting for Firebase
+  if (menuState === 'loading') return;
+
+  container.setAttribute('aria-busy', 'false');
+  if (menuState === 'error') {
+    container.innerHTML = '<p role="alert">We could not load the drinks menu. <button type="button" class="category-tab-btn">Try again</button></p>';
+    container.querySelector('button').onclick = () => location.reload();
     return;
   }
-
   container.innerHTML = '';
 
   if (products.length === 0) {
@@ -215,7 +221,7 @@ function buildProductList() {
     div.id = `product-${p.id}`;
 
     const thumbHtml = p.image
-      ? `<img src="${p.image}" alt="${p.name}" class="product-img" loading="lazy" onerror="this.onerror=null;this.parentElement.innerHTML='<span class=\\'product-img-fallback\\'>🍵</span>'" />`
+      ? `<img src="${p.image}" alt="${p.name}" class="product-img media-pending" loading="lazy" onload="this.classList.remove('media-pending')" onerror="this.onerror=null;this.parentElement.innerHTML='<span class=\\'product-img-fallback\\'>🍵</span>'" />`
       : `<span class="product-img-fallback">🍵</span>`;
 
     let actionHtml = '';

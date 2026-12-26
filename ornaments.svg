@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 120">
+  <defs>
+    <radialGradient id="ruby" cx=".3" cy=".25" r=".75">
+      <stop stop-color="#ee6771"/><stop offset="1" stop-color="#8d1030"/>
+    </radialGradient>
+    <radialGradient id="gold" cx=".3" cy=".25" r=".75">
+      <stop stop-color="#fff6c7"/><stop offset="1" stop-color="#c38b34"/>
+    </radialGradient>
+  </defs>
+  <path d="M24 0v34M72 0v62M117 0v26" fill="none" stroke="#c79946" stroke-width="2"/>
+  <path fill="#fbe09e" d="M19 31h10v8H19zM66 58h12v8H66zM112 22h10v8h-10z"/>
+  <g stroke="#fff4c3" stroke-width="1.5">
+    <circle cx="24" cy="53" r="17" fill="url(#gold)"/>
+    <circle cx="72" cy="89" r="25" fill="url(#ruby)"/>
+    <circle cx="117" cy="44" r="16" fill="#175941"/>
+    <path d="M72 71v36M56 80l32 18m-32 0 32-18M65 75l7 6 7-6m-14 28 7-6 7 6M102 44l8-5 7 6 7-6 8 5" fill="none"/>
+  </g>
+  <path fill="#fff8dc" d="M24 40l3 10 8 3-8 3-3 10-3-10-8-3 8-3z"/>
+</svg>

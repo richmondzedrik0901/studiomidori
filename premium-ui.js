@@ -4,6 +4,24 @@
  */
 
 export function initPremiumUI() {
+  document.querySelectorAll('.hero-banner-img, .drink-card-img, .story-photo-img').forEach(img => {
+    if (img.complete) return;
+    img.classList.add('media-pending');
+    const reveal = () => img.classList.remove('media-pending');
+    img.addEventListener('load', reveal, { once: true });
+    img.addEventListener('error', reveal, { once: true });
+  });
+
+  // Offer a way back if the database SDK never connects. Late results still replace this hint.
+  const loading = document.querySelector('.menu-loading');
+  if (loading) {
+    setTimeout(() => {
+      if (!loading.isConnected) return;
+      loading.innerHTML = 'Still waiting for the menu. <button type="button" class="category-tab-btn">Reload</button>';
+      loading.querySelector('button').onclick = () => location.reload();
+    }, 15000);
+  }
+
   // Add ripple effect to buttons
   const buttons = document.querySelectorAll('.place-order-btn, .header-cart-btn, .category-tab-btn, .qty-btn, .sticky-cart-btn');
   

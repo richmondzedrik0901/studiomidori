@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 100">
+  <defs>
+    <g id="fir">
+      <path fill="#0b4035" d="M0 0l14 28H9l12 18h-7l13 18h-54l13-18h-7l12-18h-5z"/>
+      <path fill="#e5f5e9" d="M0 0l11 22-11-7-11 7zM-10 29l10-5 10 5 7 11-17-8-17 8zM-15 47l15-6 15 6 7 11-22-10-22 10z"/>
+    </g>
+    <g id="cottage">
+      <path fill="#a43939" d="M0 23L22 3l23 20v30H0z"/>
+      <path fill="#683a2d" d="M29 15V3h8v19M17 53V35h10v18"/>
+      <path d="M-3 24L22 2l26 22" stroke="#fff6df" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <path fill="#ffcf70" d="M6 32h7v9H6zm26 0h7v9h-7zM19 18h7v8h-7z"/>
+    </g>
+  </defs>
+  <path fill="#498269" d="M0 57Q70 36 172 76T280 80v20H0z"/>
+  <use href="#fir" transform="translate(67 24) scale(.88)"/>
+  <use href="#cottage" transform="translate(99 40) scale(.8)"/>
+  <use href="#fir" transform="translate(144 33) scale(.8)"/>
+  <use href="#fir" transform="translate(198 50) scale(.6)"/>
+  <path fill="#bbdbd2" d="M0 74Q39 87 95 79T280 90v10H0z"/>
+  <use href="#cottage" transform="translate(37 47) scale(.9)"/>
+  <use href="#fir" transform="translate(13 11) scale(1.24)"/>
+  <use href="#fir" transform="translate(88 49) scale(.7)"/>
+  <use href="#fir" transform="translate(166 22) scale(1.12)"/>
+  <path fill="#fff9e9" d="M0 85Q47 94 102 89T280 99v1H0z"/>
+</svg>

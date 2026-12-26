@@ -1,0 +1,238 @@
+/* Only first-time visitors need a neutral placeholder while settings load. */
+html.theme-pending body { visibility: hidden; }
+html.theme-pending::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: #fffcf5 url('/img/logo-green.webp') center 43% / 100px auto no-repeat;
+}
+html.theme-pending::after {
+  content: '';
+  position: fixed;
+  left: calc(50% - 60px);
+  top: calc(43% + 70px);
+  width: 120px;
+  height: 5px;
+  border-radius: 5px;
+  background: linear-gradient(100deg, #e6e2d4 30%, #b6bda6 50%, #e6e2d4 70%);
+  background-size: 260% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-pending::after { animation: skeleton-shimmer 1.3s ease-in-out infinite; }
+}
+
+html.christmas {
+  --green-900: #0d332c;
+  --green-800: #103e32;
+  --green-700: #144d3e;
+  --green-600: #175941;
+  --green-500: #257151;
+  --green-400: #378461;
+  --green-100: #e2eee5;
+  --cream: #fff7e8;
+  --surface: #fffaf1;
+  --skeleton-base: #e1ede4;
+  --berry: #a4213d;
+  --gilt: #d6af69;
+}
+
+.christmas .top-announcement-bar,
+.christmas .site-header {
+  background: linear-gradient(110deg, #092e28, #18563f, #092e28);
+}
+
+.christmas .site-header { padding-bottom: 13px; }
+.christmas .announcement-pill { background: var(--berry); }
+.christmas .home-nav-header { border-color: var(--gilt); }
+
+/* A repeating strand sits inside the header's bottom padding. */
+.christmas :is(.site-header, .home-nav-header)::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 10px;
+  opacity: 1;
+  transform: none;
+  pointer-events: none;
+  background: url('./lights.svg') repeat-x center bottom;
+}
+
+.christmas .home-hero-section {
+  background: radial-gradient(ellipse at top right, #f4dfb8, transparent 55%),
+              linear-gradient(125deg, #fffaf0, #f9eddb);
+}
+
+.christmas .hero-title .highlight-text { color: var(--berry); }
+.christmas .hero-banner-card {
+  border-color: var(--gilt);
+  box-shadow: 0 12px 34px #55251924, 0 0 0 5px #fff9ed;
+}
+
+.christmas .hero-visual-col::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: 6%;
+  width: clamp(76px, 12vw, 140px);
+  aspect-ratio: 7 / 6;
+  background: url('./ornaments.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+
+.christmas :is(.home-drink-card, .product-item:not(.has-qty)) {
+  border-color: #dfc598;
+  background: linear-gradient(125deg, #fffdf7 65%, #fff4df);
+}
+
+.christmas :is(.btn-hero-primary, .home-order-cta-btn, .btn-card-order,
+               .btn-add-to-cart, .category-tab-btn.active) {
+  color: white;
+  background: var(--berry);
+  border-color: var(--berry);
+}
+
+.christmas :is(.btn-hero-primary, .home-order-cta-btn, .btn-card-order, .btn-add-to-cart):hover {
+  background: #811630;
+}
+
+
+.winter-scene { display: none; }
+
+.christmas .winter-scene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  height: 70px;
+  margin-top: 14px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at bottom, #276851, #0a332d);
+  color: #ffedc5;
+  font: italic 700 clamp(18px, 4.8vw, 26px) 'Playfair Display', Georgia, serif;
+  pointer-events: none;
+}
+
+.christmas .home-hero-section { padding-bottom: 0; }
+.christmas .home-hero-section .winter-scene {
+  max-width: 1200px;
+  margin: clamp(32px, 5vw, 64px) auto 0;
+  height: clamp(76px, 9vw, 112px);
+  border-radius: 24px;
+  font-size: clamp(18px, 4.8vw, 36px);
+}
+
+.christmas .winter-scene::before,
+.christmas .winter-scene::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url('./winter-village.svg') left bottom / auto 100% no-repeat;
+  width: min(28%, calc(50% - 4.8em));
+  mask-image: linear-gradient(to right, black 76%, transparent);
+}
+
+.christmas .winter-scene::after {
+  left: auto;
+  transform: scaleX(-1);
+}
+
+.christmas .winter-scene span::before,
+.christmas .winter-scene span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('./starlight.svg') center / 206px 100% repeat-x;
+}
+
+.christmas .winter-scene span::after {
+  background-position: calc(50% + 52px) center;
+  transform: scaleY(-1);
+}
+
+.christmas .drink-card-media {
+  background: radial-gradient(ellipse at 50% 60%, #fffdf7 18%, #e2eee5 80%, #d2e6da);
+}
+
+.christmas .home-menu-tab-btn.active {
+  background: var(--green-800);
+  color: white;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .christmas .winter-scene span .comet {
+    position: absolute;
+    top: 11%;
+    left: 22%;
+    width: 12%;
+    height: 2px;
+    border-radius: 100%;
+    background: linear-gradient(to right, transparent, #ffdd8a 88%, white);
+    opacity: 0;
+    animation: winter-comet 8s ease-out infinite;
+  }
+  @keyframes winter-comet {
+    0% { transform: translate(0, 0) rotate(4deg); opacity: 0; }
+    4% { opacity: 1; }
+    16%, 100% { transform: translate(380%, 6px) rotate(4deg); opacity: 0; }
+  }
+  .christmas :is(.site-header, .home-nav-header)::after {
+    animation: string-glow 2.6s ease-in-out infinite alternate;
+  }
+  .christmas .hero-visual-col::after {
+    transform-origin: 50% 0;
+    animation: ornament-sway 3.8s ease-in-out infinite alternate;
+  }
+  .christmas .winter-scene span::before,
+  .christmas .winter-scene span::after {
+    animation: star-twinkle 2.4s ease-in-out infinite alternate;
+  }
+  .christmas .winter-scene span::after { animation-delay: -2.4s; }
+  .christmas .drink-card-media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('./starlight.svg') center / 100% 100% no-repeat;
+    animation: star-twinkle 2.8s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  .christmas .home-drink-card:nth-child(even) .drink-card-media::after {
+    animation-delay: -2s;
+  }
+
+  .christmas body::after {
+    content: '';
+    position: fixed;
+    inset: -280px -12px 0 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 12% 24%, #fff9 1.8px, transparent 2.5px),
+      radial-gradient(circle at 38% 81%, #e6ba6b88 1px, transparent 2px),
+      radial-gradient(circle at 65% 52%, #fffc 1.5px, transparent 2.5px),
+      radial-gradient(circle at 91% 7%, #fff9 1px, transparent 2px);
+    background-size: 240px 280px;
+    animation: midori-snow 10s linear infinite;
+  }
+}
+
+@keyframes midori-snow {
+  50% { transform: translate(-10px, 140px); }
+  to { transform: translateY(280px); }
+}
+
+@keyframes string-glow {
+  from { filter: brightness(.96); }
+  to { filter: brightness(1.25) drop-shadow(0 0 3px #ffc450); }
+}
+
+@keyframes ornament-sway {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+
+@keyframes star-twinkle {
+  from { opacity: .22; }
+  to { opacity: 1; }
+}

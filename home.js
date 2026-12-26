@@ -2,6 +2,18 @@
  * home.js – Studio Midori Homepage Interactive Logic
  */
 
+import { applyTheme, themeUnavailable } from './store-theme.js';
+
+// Keep the homepage usable even when the Firebase SDK is offline.
+Promise.all([
+  import('./firebase.js'),
+  import('https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js'),
+]).then(([{ db }, { ref, onValue }]) => {
+  onValue(ref(db, 'menu/settings/christmasTheme'), snapshot => {
+    applyTheme(snapshot.val() === true);
+  }, themeUnavailable);
+}).catch(themeUnavailable);
+
 document.addEventListener('DOMContentLoaded', () => {
   initNavbarScroll();
   initMobileDrawer();

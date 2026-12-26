@@ -3,6 +3,19 @@
 
 <head>
   <meta charset="UTF-8" />
+  <script>
+    // Restore the last known theme before styles or content can paint.
+    (() => {
+      const root = document.documentElement;
+      let saved;
+      try { saved = localStorage.getItem('midori.christmasTheme'); } catch {}
+      if (saved === 'true') root.classList.add('christmas');
+      else if (saved !== 'false') {
+        root.classList.add('theme-pending');
+        setTimeout(() => root.classList.remove('theme-pending'), 2500);
+      }
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description"
     content="Studio Midori – Handcrafted ceremonial matcha & dark roasted hojicha drinks whisked fresh in Bangued, Abra. Store pickup & doorstep delivery available." />
@@ -44,6 +57,7 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="premium-ui.css" />
   <link rel="stylesheet" href="home.css" />
+  <link rel="stylesheet" href="christmas.css" />
 </head>
 
 <body>
@@ -152,11 +166,12 @@
           <div class="hero-banner-card">
             <picture>
               <source srcset="/img/banner.webp" type="image/webp" />
-              <img src="/banner.png" alt="Studio Midori Handcrafted Drinks" class="hero-banner-img" fetchpriority="high" />
+              <img src="/banner.png" alt="Studio Midori Handcrafted Drinks" class="hero-banner-img" width="1600" height="837" fetchpriority="high" />
             </picture>
           </div>
         </div>
       </div>
+      <div class="winter-scene"><span>Merry Christmas<i class="comet" aria-hidden="true"></i></span></div>
     </section>
 
     <!-- ── 4. Signature Drinks Showcase ── -->

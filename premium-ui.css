@@ -36,18 +36,6 @@
   box-shadow: 0 12px 32px rgba(30, 45, 14, 0.12), 0 4px 14px rgba(30, 45, 14, 0.08) !important;
 }
 
-/* 4. Enhanced Shimmer for Loading Skeletons */
-@keyframes enhancedShimmer {
-  0% { background-position: -1000px 0; }
-  100% { background-position: 1000px 0; }
-}
-.skeleton-card, .skeleton-img, .skeleton-line {
-  background: #f0ead6;
-  background-image: linear-gradient(90deg, #f0ead6 0px, #f8f4e5 40px, #f0ead6 80px) !important;
-  background-size: 1000px 100% !important;
-  animation: enhancedShimmer 2s infinite linear !important;
-}
-
 /* 5. Custom Scrollbar for Drawer */
 .cart-drawer-body::-webkit-scrollbar {
   width: 6px;

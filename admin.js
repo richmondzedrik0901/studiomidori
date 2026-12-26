@@ -2,6 +2,7 @@
  * admin.js – Studio Midori Admin Dashboard (Orders, Menu, Matcha & Add-ons Management)
  */
 
+import { cacheTheme } from './store-theme.js';
 import { db } from './firebase.js';
 import {
   ref, onValue, update, set, remove, get, query, orderByChild, push,
@@ -753,6 +754,26 @@ window.deleteOrder = async function(firebaseKey, orderNumber) {
 // MENU, MATCHA & ADD-ONS MANAGEMENT MODULE
 // ══════════════════════════════════════════════════════════════════════
 
+const christmasSwitch = document.getElementById('admin-christmas-theme');
+let savingTheme = false;
+christmasSwitch.addEventListener('change', async () => {
+  const enabled = christmasSwitch.checked;
+  savingTheme = true;
+  christmasSwitch.disabled = true;
+  try {
+    await update(ref(db, 'menu/settings'), { christmasTheme: enabled });
+    cacheTheme(enabled);
+    showToast(enabled ? 'Christmas theme enabled' : 'Christmas theme disabled');
+  } catch (error) {
+    christmasSwitch.checked = !enabled;
+    console.error('Could not save Christmas theme:', error);
+    showToast('Could not save Christmas theme. Please try again.');
+  } finally {
+    savingTheme = false;
+    christmasSwitch.disabled = false;
+  }
+});
+
 function startListeningMenu() {
   // 1. Listen for Matcha Choices
   const matchaRef = ref(db, 'menu/matchaChoices');
@@ -781,6 +802,9 @@ function startListeningMenu() {
   const settingsRef = ref(db, 'menu/settings');
   onValue(settingsRef, (snapshot) => {
     const settings = snapshot.exists() ? snapshot.val() : {};
+    christmasSwitch.checked = settings.christmasTheme === true;
+    if (!savingTheme) cacheTheme(christmasSwitch.checked);
+    christmasSwitch.disabled = savingTheme;
     const forceOrderNow = document.getElementById('admin-force-order-now');
     if (forceOrderNow) {
       forceOrderNow.checked = !!settings.forceOrderNow;

@@ -3,6 +3,19 @@
 
 <head>
   <meta charset="UTF-8" />
+  <script>
+    // Restore the last known theme before styles or content can paint.
+    (() => {
+      const root = document.documentElement;
+      let saved;
+      try { saved = localStorage.getItem('midori.christmasTheme'); } catch {}
+      if (saved === 'true') root.classList.add('christmas');
+      else if (saved !== 'false') {
+        root.classList.add('theme-pending');
+        setTimeout(() => root.classList.remove('theme-pending'), 2500);
+      }
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="description"
     content="Order your favourite matcha drinks from Studio Midori. Pickup or delivery available." />
@@ -33,6 +46,7 @@
 
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="premium-ui.css" />
+  <link rel="stylesheet" href="christmas.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -75,6 +89,7 @@
 
 
       <!-- ── Active Order Alert Banner (if customer has an active order) ── -->
+      <div class="winter-scene"><span>Merry Christmas<i class="comet" aria-hidden="true"></i></span></div>
       <div id="active-order-banner-container"></div>
 
       <!-- ── Drinks ── -->
@@ -103,14 +118,32 @@
               </button>
             </div>
 
-            <div id="product-list">
-              <!-- Skeleton loading placeholders (cleared by app.js) -->
-              <div class="skeleton-card">
-                <div class="skeleton-img"></div>
-                <div class="skeleton-body">
-                  <div class="skeleton-line w70"></div>
-                  <div class="skeleton-line w50"></div>
-                  <div class="skeleton-line w30"></div>
+            <div id="product-list" aria-busy="true" aria-label="Drink menu">
+              <div class="menu-loading" role="status">
+                <span>Loading drinks&hellip;</span>
+                <div class="skeleton-card product-card-inner" aria-hidden="true">
+                  <div class="skeleton-img product-img-wrap"></div>
+                  <div class="skeleton-body">
+                    <div class="skeleton-line w70"></div>
+                    <div class="skeleton-line w50"></div>
+                    <div class="skeleton-line w30"></div>
+                  </div>
+                </div>
+                <div class="skeleton-card product-card-inner" aria-hidden="true">
+                  <div class="skeleton-img product-img-wrap"></div>
+                  <div class="skeleton-body">
+                    <div class="skeleton-line w70"></div>
+                    <div class="skeleton-line w50"></div>
+                    <div class="skeleton-line w30"></div>
+                  </div>
+                </div>
+                <div class="skeleton-card product-card-inner" aria-hidden="true">
+                  <div class="skeleton-img product-img-wrap"></div>
+                  <div class="skeleton-body">
+                    <div class="skeleton-line w70"></div>
+                    <div class="skeleton-line w50"></div>
+                    <div class="skeleton-line w30"></div>
+                  </div>
                 </div>
               </div>
             </div>
