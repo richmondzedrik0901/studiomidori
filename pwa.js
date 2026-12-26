@@ -109,7 +109,60 @@ function createInstallBanner() {
   });
 }
 
+// Social apps decide whether a page can launch another browser.
+function offerExternalBrowser() {
+  const ua = navigator.userAgent;
+  const android = /Android/i.test(ua);
+  const ios = /iPhone|iPad|iPod/i.test(ua);
+  if ((!android && !ios) || !/FBAN|FBAV|FB_IAB|FB4A|FBIOS|Messenger|Instagram|TikTok|musical_ly|BytedanceWebview|trill_/i.test(ua)) return;
+  if (window.self !== window.top || location.protocol !== 'https:' ||
+      matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
+  if (document.referrer.startsWith(location.origin + '/')) return;
+
+  const key = 'midori.browserHandoff';
+  let autoOpen = performance.getEntriesByType('navigation')[0]?.type === 'navigate';
+  try {
+    const previous = sessionStorage.getItem(key);
+    if (previous === 'dismissed') return;
+    autoOpen = autoOpen && !previous;
+    sessionStorage.setItem(key, 'offered');
+  } catch {
+    // Without session storage, require a tap to prevent repeated launches.
+    autoOpen = false;
+  }
+
+  const url = location.href;
+  const banner = document.createElement('aside');
+  banner.className = 'browser-handoff';
+  banner.setAttribute('aria-label', 'Open in your browser');
+  banner.innerHTML = `
+    <a rel="noopener">Open in browser <span aria-hidden="true">&#8599;</span></a>
+    <span>If it stays here, tap the app menu (&#8943;) and choose Open in browser.</span>
+    <button type="button" aria-label="Continue in this app">&times;</button>
+  `;
+  const link = banner.querySelector('a');
+  // Keep the original path, query and anchor separate from Android intent fields.
+  link.href = android
+    ? 'intent:' + url.slice('https:'.length).replaceAll('#Intent;', '%23Intent%3B') +
+      '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end'
+    : 'x-safari-' + url;
+  if (ios) link.firstChild.textContent = 'Open in Safari ';
+  banner.querySelector('button').addEventListener('click', () => {
+    banner.remove();
+    try { sessionStorage.setItem(key, 'dismissed'); } catch {}
+  });
+  document.body.prepend(banner);
+  if (autoOpen) {
+    // Avoid interrupting the initial page navigation if the host rejects the scheme.
+    window.addEventListener('load', () => {
+      if (!banner.isConnected || document.visibilityState !== 'visible' || location.href !== url) return;
+      try { location.assign(link.href); } catch { /* Keep the manual link available. */ }
+    }, { once: true });
+  }
+}
+
 // Auto-initialize
+offerExternalBrowser();
 registerServiceWorker();
 initConnectivityListeners();
 initInstallPrompt();

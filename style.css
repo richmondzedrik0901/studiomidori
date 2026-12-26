@@ -7934,3 +7934,43 @@ input[type="text"].checkout-voucher-input::placeholder,
     padding-top: 6px;
   }
 }
+
+.browser-handoff {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--green-900);
+  color: white;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.browser-handoff a {
+  flex-shrink: 0;
+  border-radius: 24px;
+  padding: 10px 14px;
+  background: var(--cream);
+  color: var(--green-900);
+  font-weight: 800;
+  text-decoration: none;
+}
+.browser-handoff button {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 24px;
+  min-width: 36px;
+  min-height: 40px;
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  .browser-handoff {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 8px;
+  }
+  .browser-handoff a { justify-self: start; }
+  .browser-handoff button { grid-area: 1 / 2; }
+  .browser-handoff > span { grid-column: 1 / -1; }
+}
