@@ -2,6 +2,7 @@
  * app.js – Studio Midori Order Page Logic (Category Separation & Add-ons)
  */
 
+import { displayClosure } from './store-availability.js';
 import { applyTheme, themeUnavailable } from './store-theme.js';
 import { db } from './firebase.js';
 import {
@@ -70,6 +71,26 @@ function getTotalCartQty() {
 const $ = id => document.getElementById(id);
 
 // ── Listen to Dynamic Menu, Matcha & Add-ons from Firebase ───────────
+let availabilityReady = false;
+
+function applyClosure(closed) {
+  storeSettings.storeClosed = closed;
+  const reviewDate = closed && !$('wizard-step-3').classList.contains('hidden') &&
+    !$('order-form-area').classList.contains('hidden') && $('order-date').value === getTodayDateString();
+  displayClosure(closed);
+  window.reapplyDateMin?.();
+  if (reviewDate) {
+    window.nextWizardStep(2);
+    showToast('Same-day orders are paused. Please confirm a future date and time.');
+  }
+}
+
+function canPlaceOrder() {
+  if (!availabilityReady) showToast('Could not confirm store availability. Please try again shortly.');
+  else return true;
+  return false;
+}
+
 function listenToMenu() {
   // 1. Matcha Choices
   const matchaRef = ref(db, 'menu/matchaChoices');
@@ -104,14 +125,18 @@ function listenToMenu() {
   const settingsRef = ref(db, 'menu/settings');
   onValue(settingsRef, (snapshot) => {
     storeSettings = snapshot.exists() ? snapshot.val() : {};
+    availabilityReady = true;
+    applyClosure(storeSettings.storeClosed === true);
     applyTheme(storeSettings.christmasTheme === true);
-    if (window.reapplyDateMin) window.reapplyDateMin();
     const curLat = $('delivery-lat')?.value;
     const curLng = $('delivery-lng')?.value;
     if (curLat && curLng && !isNaN(parseFloat(curLat)) && !isNaN(parseFloat(curLng))) {
       calculateDistanceFee(parseFloat(curLat), parseFloat(curLng));
     }
-  }, themeUnavailable);
+  }, error => {
+    availabilityReady = false;
+    themeUnavailable(error);
+  });
 
   // 5. Orders (for best selling products)
   const ordersRef = ref(db, 'orders');
@@ -1918,6 +1943,7 @@ function isBlackoutDate(dateStr) {
  * AND strictly within operating hours (9:00 AM – 9:00 PM).
  */
 function isTodayOrderNowAllowed() {
+  if (storeSettings.storeClosed) return false;
   if (isBlackoutDate(getTodayDateString())) return false;
   if (todayIsWeekday() && !storeSettings.forceOrderNow) return false;
   return isWithinOperatingHours();
@@ -2047,6 +2073,11 @@ function setupDateTimeRules() {
       if (dateGroup) dateGroup.style.display = '';
       if (timeContainer) timeContainer.style.gridTemplateColumns = '1fr 1fr';
 
+      if ($('when-card-sub')) {
+        $('when-card-sub').textContent = state.deliveryType === 'delivery'
+          ? 'Pick your preferred date & delivery time'
+          : 'Pick your preferred date & pick-up time';
+      }
       const tomorrow = getTomorrowDateString();
       dateInput.min = tomorrow;
       if (!dateInput.value || dateInput.value < tomorrow) {
@@ -2055,6 +2086,7 @@ function setupDateTimeRules() {
 
       if (hintEl) {
         hintEl.textContent = '📅 Advance order for tomorrow or a later date.';
+        if (storeSettings.storeClosed) hintEl.textContent = 'Same-day orders are paused. Choose tomorrow or a later date.';
         hintEl.className = 'order-date-hint hint-advance';
       }
     }
@@ -2076,6 +2108,7 @@ function setupDateTimeRules() {
   });
 
   function getTodayRestrictionReason() {
+    if (storeSettings.storeClosed) return 'Same-day orders are paused. Please select a future date.';
     if (isBlackoutDate(getTodayDateString())) return 'We are closed today.';
     if (todayIsWeekday() && !storeSettings.forceOrderNow) return 'Today is a weekday. Only advance orders are accepted.';
     if (!isWithinOperatingHours()) return 'Order Now is only available from 9:00 AM to 9:00 PM. Please place an advance order.';
@@ -2275,8 +2308,8 @@ function validateForm() {
     return false;
   }
 
-  if (isWeekday(today) && !storeSettings.forceOrderNow && date < tomorrow) {
-    showToast('⚠️ Weekday orders must be placed in advance (tomorrow or later).');
+  if ((storeSettings.storeClosed || (isWeekday(today) && !storeSettings.forceOrderNow)) && date < tomorrow) {
+    showToast('⚠️ Please choose tomorrow or a later date.');
     $('order-date').focus();
     return false;
   }
@@ -2333,7 +2366,7 @@ function validateForm() {
 
 // ── Place Order ──────────────────────────────────────────────────────
 async function placeOrder() {
-  if (!validateForm()) return;
+  if (!canPlaceOrder() || !validateForm()) return;
 
   const btn = $('place-order-btn');
   btn.disabled = true;
@@ -2390,6 +2423,8 @@ async function placeOrder() {
     const discountAmount = discountRes.isValid ? discountRes.discountAmount : 0;
     const total = Math.max(0, subtotal + deliveryFee - discountAmount);
 
+    // Do not silently move a submitted order to tomorrow if the store closes mid-checkout.
+    const requestedDate = $('order-date').value;
     const orderNumber = await generateOrderNumber();
 
     const orderLat = $('delivery-lat')?.value ? parseFloat($('delivery-lat').value) : null;
@@ -2407,7 +2442,7 @@ async function placeOrder() {
       mapUrl: (orderLat && orderLng) ? `https://www.google.com/maps?q=${orderLat},${orderLng}` : '',
       address: $('delivery-address')?.value.trim() || '',
       deliveryNotes: $('delivery-notes')?.value.trim() || '',
-      orderDate: $('order-date').value,
+      orderDate: requestedDate,
       preferredTime: ($('timing-today')?.checked && !isUserCustomTime) ? getOffsetTimeString(25) : $('preferred-time').value,
       paymentMethod: document.querySelector('input[name="payment-method"]:checked')?.value || 'COD',
       cashAmount: (document.querySelector('input[name="payment-method"]:checked')?.value || 'COD') === 'COD' && $('cash-amount')?.value
@@ -2426,6 +2461,17 @@ async function placeOrder() {
     };
 
     // Save to Firebase with a timeout
+    // Recheck after asynchronous order-number generation, before writing a new order.
+    if (requestedDate <= getTodayDateString()) {
+      const latest = await get(ref(db, 'menu/settings/storeClosed'));
+      if (latest.val() === true || storeSettings.storeClosed) {
+        applyClosure(true);
+        throw new Error('Same-day orders are paused. Please choose a future date.');
+      }
+    }
+    if (!availabilityReady || requestedDate !== $('order-date').value || isBlackoutDate(requestedDate)) {
+      throw new Error('Please check your order date and try again.');
+    }
     const pushPromise = push(ref(db, 'orders'), order);
     const timeoutPromise = new Promise((_, reject) =>
       setTimeout(() => reject(new Error('Connection timed out. Check your Firebase database connection or rules.')), 10000)
@@ -3331,6 +3377,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ── Wizard Navigation ──
 window.nextWizardStep = function (step) {
+  if (step > 1 && !canPlaceOrder()) return;
   if (step === 2) {
     if (Object.keys(state.items).length === 0) {
       showToast('⚠️ Please select at least one drink before continuing.');
@@ -3373,8 +3420,8 @@ window.nextWizardStep = function (step) {
       $('order-date').focus();
       return false;
     }
-    if (isWeekday(today) && !storeSettings.forceOrderNow && date < tomorrow) {
-      showToast('⚠️ Weekday orders must be placed in advance (tomorrow or later).');
+    if ((storeSettings.storeClosed || (isWeekday(today) && !storeSettings.forceOrderNow)) && date < tomorrow) {
+      showToast('⚠️ Please choose tomorrow or a later date.');
       $('order-date').focus();
       return false;
     }

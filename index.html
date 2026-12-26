@@ -7,6 +7,9 @@
     // Restore the last known theme before styles or content can paint.
     (() => {
       const root = document.documentElement;
+      try {
+        if (localStorage.getItem('midori.storeClosed') === 'true') root.classList.add('store-closed');
+      } catch {}
       let saved;
       try { saved = localStorage.getItem('midori.christmasTheme'); } catch {}
       if (saved === 'true') root.classList.add('christmas');
@@ -64,6 +67,11 @@
 <body>
 
   <!-- ── 1. Top Announcement Bar ── -->
+  <div class="closed-notice" role="status">
+    <strong>We&rsquo;re closed</strong>
+    <span>Advance orders are open for tomorrow or later.</span>
+    <a href="/order">Place an advance order &rarr;</a>
+  </div>
   <div class="top-announcement-bar" id="top-announcement-bar">
     <span class="announcement-pill">Schedule</span>
     <span id="top-announcement-text">
@@ -128,7 +136,7 @@
       </div>
       <div class="mobile-nav-footer" id="mobile-nav-footer">
         <a href="/order" class="btn-hero-primary" style="width:100%;justify-content:center;">
-          Order Online Now &rarr;
+          Order Online &rarr;
         </a>
       </div>
     </div>
@@ -538,7 +546,7 @@
         </p>
         <a href="/order" class="btn-cta-large">
           <img src="/icons/ui/bamboo-whisk.webp" style="width:22px;height:22px;object-fit:contain;" alt="" />
-          <span>Start Your Order Now &rarr;</span>
+          <span>Start Your Order &rarr;</span>
         </a>
       </div>
     </section>
@@ -592,7 +600,7 @@
     <div class="footer-bottom-row">
       <span>&copy; 2026 Studio Midori. All rights reserved. Handcrafted with care.</span>
       <div style="display:flex;gap:14px;">
-        <a href="/order" style="color:var(--green-200);text-decoration:none;">Order Now</a>
+        <a href="/order" style="color:var(--green-200);text-decoration:none;">Order Online</a>
         <span>&middot;</span>
         <a href="/admin" style="color:var(--green-200);text-decoration:none;">Admin Login</a>
       </div>

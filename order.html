@@ -7,6 +7,9 @@
     // Restore the last known theme before styles or content can paint.
     (() => {
       const root = document.documentElement;
+      try {
+        if (localStorage.getItem('midori.storeClosed') === 'true') root.classList.add('store-closed');
+      } catch {}
       let saved;
       try { saved = localStorage.getItem('midori.christmasTheme'); } catch {}
       if (saved === 'true') root.classList.add('christmas');
@@ -81,6 +84,10 @@
       </button>
     </div>
   </header>
+  <div class="closed-notice" role="status">
+    <strong>We&rsquo;re closed</strong>
+    <span>Same-day orders are paused. Order ahead for tomorrow or later.</span>
+  </div>
 
   <!-- ══════════════════════════════════════════
        ORDER FORM AREA

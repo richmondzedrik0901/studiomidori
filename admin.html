@@ -208,9 +208,16 @@
       <div class="admin-card-header">
         <div>
           <div class="admin-card-title">&#x1F551; Order Availability</div>
-          <div class="admin-card-subtitle">Control when customers can place same-day orders</div>
+          <div class="admin-card-subtitle">Control when customers can place orders</div>
         </div>
       </div>
+      <label class="theme-setting closure-setting">
+        <span>
+          <strong>We&rsquo;re closed</strong>
+          <span class="admin-card-subtitle">Pause same-day orders, even when Order Now is enabled. Customers can order for tomorrow or later and track existing orders.</span>
+        </span>
+        <input type="checkbox" role="switch" id="admin-store-closed" disabled />
+      </label>
       <div style="padding:16px;">
         <label style="display:flex;align-items:flex-start;gap:12px;padding:14px;background:var(--green-50,#f0fdf4);border-radius:var(--radius-sm);border:1px solid var(--green-200,#bbf7d0);cursor:pointer;">
           <input type="checkbox" id="admin-force-order-now" style="width:20px;height:20px;accent-color:var(--green-600);flex-shrink:0;margin-top:2px;" onchange="toggleForceOrderNow(event)" />

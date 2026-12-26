@@ -7974,3 +7974,35 @@ input[type="text"].checkout-voucher-input::placeholder,
   .browser-handoff button { grid-area: 1 / 2; }
   .browser-handoff > span { grid-column: 1 / -1; }
 }
+
+.closure-setting { border-bottom: 1px solid var(--border); }
+.closure-setting input:checked { background: #963e2e; }
+.closed-notice { display: none; }
+.store-closed .closed-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 14px 20px;
+  text-align: center;
+  background: #fff2d9;
+  color: #68381e;
+  border-bottom: 1px solid #e8c997;
+  font-size: 14px;
+  font-weight: 600;
+}
+.closed-notice strong {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 21px;
+}
+.closed-notice a {
+  color: var(--green-800);
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .store-closed .closed-notice { flex-direction: column; }
+}
+
+.store-closed #wizard-step-2 .schedule-info-box { display: none; }

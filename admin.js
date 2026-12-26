@@ -754,6 +754,25 @@ window.deleteOrder = async function(firebaseKey, orderNumber) {
 // MENU, MATCHA & ADD-ONS MANAGEMENT MODULE
 // ══════════════════════════════════════════════════════════════════════
 
+const closedSwitch = document.getElementById('admin-store-closed');
+let savingClosure = false;
+closedSwitch.addEventListener('change', async () => {
+  const closed = closedSwitch.checked;
+  savingClosure = true;
+  closedSwitch.disabled = true;
+  try {
+    await update(ref(db, 'menu/settings'), { storeClosed: closed });
+    showToast(closed ? 'Same-day orders paused. Advance orders are open.' : 'Normal ordering schedule restored.');
+  } catch (error) {
+    closedSwitch.checked = !closed;
+    console.error('Could not save store availability:', error);
+    showToast('Could not save store availability. Please try again.');
+  } finally {
+    savingClosure = false;
+    closedSwitch.disabled = false;
+  }
+});
+
 const christmasSwitch = document.getElementById('admin-christmas-theme');
 let savingTheme = false;
 christmasSwitch.addEventListener('change', async () => {
@@ -802,6 +821,8 @@ function startListeningMenu() {
   const settingsRef = ref(db, 'menu/settings');
   onValue(settingsRef, (snapshot) => {
     const settings = snapshot.exists() ? snapshot.val() : {};
+    closedSwitch.checked = settings.storeClosed === true;
+    closedSwitch.disabled = savingClosure;
     christmasSwitch.checked = settings.christmasTheme === true;
     if (!savingTheme) cacheTheme(christmasSwitch.checked);
     christmasSwitch.disabled = savingTheme;

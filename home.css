@@ -1183,3 +1183,10 @@
     height: 380px;
   }
 }
+
+.store-closed .top-announcement-bar { display: none; }
+.store-closed .hero-tag-badge {
+  background: #fff2d9;
+  color: #68381e;
+  border-color: #e8c997;
+}

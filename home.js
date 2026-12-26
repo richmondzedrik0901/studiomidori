@@ -2,6 +2,7 @@
  * home.js – Studio Midori Homepage Interactive Logic
  */
 
+import { displayClosure } from './store-availability.js';
 import { applyTheme, themeUnavailable } from './store-theme.js';
 
 // Keep the homepage usable even when the Firebase SDK is offline.
@@ -9,8 +10,11 @@ Promise.all([
   import('./firebase.js'),
   import('https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js'),
 ]).then(([{ db }, { ref, onValue }]) => {
-  onValue(ref(db, 'menu/settings/christmasTheme'), snapshot => {
-    applyTheme(snapshot.val() === true);
+  onValue(ref(db, 'menu/settings'), snapshot => {
+    const settings = snapshot.val() || {};
+    displayClosure(settings.storeClosed === true);
+    initDynamicScheduleStatus();
+    applyTheme(settings.christmasTheme === true);
   }, themeUnavailable);
 }).catch(themeUnavailable);
 
@@ -77,6 +81,15 @@ function initDynamicScheduleStatus() {
   const friSunPill = document.getElementById('schedule-status-frisun');
   const monThuPill = document.getElementById('schedule-status-monthu');
   const hoursPill = document.getElementById('schedule-status-hours');
+
+  if (document.documentElement.classList.contains('store-closed')) {
+    liveBadge.textContent = 'We\u2019re closed today. Advance orders open.';
+    for (const pill of [friSunPill, monThuPill, hoursPill]) {
+      pill.className = 'status-pill-amber';
+      pill.textContent = pill === hoursPill ? 'Closed today' : 'Advance orders only';
+    }
+    return;
+  }
 
   if (liveBadge) {
     if (isWeekendLive) {
