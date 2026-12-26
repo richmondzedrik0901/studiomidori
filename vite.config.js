@@ -1,8 +1,20 @@
 import { defineConfig } from 'vite';
+import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'path';
 
 export default defineConfig({
   plugins: [
+    {
+      name: 'shop-social-previews',
+      // Social crawlers need the correct domain in the initial HTML, before JS runs.
+      async writeBundle({ dir }) {
+        for (const page of ['index', 'order']) {
+          const html = await readFile(resolve(dir, page + '.html'), 'utf8');
+          const shopHtml = html.replaceAll('https://studio-midori.vercel.app/', 'https://www.studiomidori.shop/');
+          await writeFile(resolve(dir, 'shop-' + page + '.html'), shopHtml);
+        }
+      },
+    },
     {
       name: 'admin-route-rewrite',
       configureServer(server) {

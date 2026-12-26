@@ -1,6 +1,16 @@
 {
   "cleanUrls": true,
   "rewrites": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "(www[.])?studiomidori[.]shop" }],
+      "destination": "/shop-index"
+    },
+    {
+      "source": "/order",
+      "has": [{ "type": "host", "value": "(www[.])?studiomidori[.]shop" }],
+      "destination": "/shop-order"
+    },
     { "source": "/order", "destination": "/order.html" },
     { "source": "/admin", "destination": "/admin.html" }
   ]
