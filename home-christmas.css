@@ -1,0 +1,181 @@
+﻿/* Loaded by the homepage only. */
+.pasko-only { display: none; }
+.christmas .pasko-only { display: block; }
+.christmas :is(.hero-title,.hero-subtitle,.hero-tag-badge,.hero-banner-card,
+  .holiday-menu-heading + .section-header-block,.home-cta-banner > h2,.home-cta-banner > p,
+  .announcement-pill,.top-announcement-bar a,.hero-cta-group img,.home-order-cta-btn img) {
+  display: none;
+}
+.christmas .hero-visual-col::after { content: none; }
+.christmas .top-announcement-bar { background: #872333; color: #fff5df; text-wrap: balance; }
+.christmas .home-nav-header { background: #fff8e9; border: 0; }
+.christmas .home-nav-header::after { bottom: -5px; }
+.christmas .home-nav-container { padding-block: 12px; }
+.christmas .home-order-cta-btn { box-shadow: none; }
+.christmas .home-hero-section {
+  padding: 0 5vw;
+  background: #103e32;
+  color: #fff7e2;
+}
+.christmas .home-hero-container {
+  grid-template-columns: 1fr 1fr;
+  gap: 4%;
+  max-width: 1140px;
+  text-align: left;
+}
+.christmas .hero-content-col { align-items: flex-start; padding: 54px 0 62px; }
+.christmas .holiday-copy h1 {
+  font-size: clamp(48px, 6.4vw, 86px);
+  color: inherit;
+  line-height: 1.07;
+  letter-spacing: -.035em;
+}
+.holiday-copy em { color: #ffce82; }
+.holiday-copy p {
+  margin: 24px 0 30px;
+  max-width: 390px;
+  text-wrap: balance;
+  font-size: clamp(16px, 1.4vw, 19px);
+  line-height: 1.55;
+  color: #f9eed8;
+}
+.christmas .hero-cta-group { gap: 22px; }
+.christmas .hero-cta-group .btn-hero-primary {
+  background: #fff4da;
+  color: #133e32;
+  box-shadow: none;
+}
+.christmas .hero-cta-group .btn-hero-primary:hover { background: #ffce82; }
+.christmas .btn-hero-secondary {
+  background: transparent;
+  color: #fff4da;
+  padding-inline: 0;
+  box-shadow: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.christmas .hero-visual-col { align-self: end; padding-top: 54px; }
+.holiday-window {
+  width: 100%;
+  max-width: 500px;
+  aspect-ratio: 1.08;
+  position: relative;
+  isolation: isolate;
+  border-radius: 52% 52% 0 0 / 56% 56% 0 0;
+  background: #f4dfb5;
+  outline: 1px solid #d7b275;
+  outline-offset: 8px;
+}
+.holiday-window::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 37% 17%, #fffbe9 0 2px, transparent 3px),
+    radial-gradient(circle at 64% 10%, #fffbe9 0 2px, transparent 3px),
+    radial-gradient(circle at 57% 24%, #ce8635 0 1px, transparent 2px),
+    radial-gradient(circle at 8% 55%, #fffbe9 0 2px, transparent 3px),
+    radial-gradient(circle at 94% 46%, #fffbe9 0 2px, transparent 3px);
+
+  border-radius: inherit;
+}
+.holiday-window::after {
+  content: '';
+  position: absolute;
+  inset: 78% 0 0;
+  background-color: #fff3d9;
+  background-image: linear-gradient(90deg,#a02232a8 50%,transparent 50%),
+    linear-gradient(#a02232a8 50%,transparent 50%);
+  background-size: 28px 28px;
+  background-blend-mode: multiply;
+}
+.lantern {
+  position: absolute;
+  z-index: 2;
+  top: 2%;
+  left: 13%;
+  width: 19%;
+  aspect-ratio: 120 / 174;
+  background: url('./parol.svg') center / contain no-repeat;
+  transform-origin: 50% -60%;
+}
+.lantern::before {
+  content: '';
+  position: absolute;
+  bottom: 99%;
+  left: 50%;
+  height: 260px;
+  border-left: 1.5px solid #c59044;
+}
+.lantern-right { width: 14%; top: 4%; left: 75%; }
+.holiday-cup {
+  position: absolute;
+  z-index: 1;
+  width: 46%;
+  height: 61%;
+  bottom: 7%;
+  left: 9%;
+  background: url('/img/products/classic-matcha-latte.webp') center bottom / contain no-repeat;
+  filter: drop-shadow(4px 12px 5px #57200c38);
+}
+.holiday-cup.hojicha {
+  width: 42%;
+  left: 51%;
+  bottom: 14%;
+  background-image: url('/img/products/seasalt-hojicha-cloud.webp');
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lantern { animation: parol-sway 4s ease-in-out infinite alternate; }
+  .lantern-right { animation-delay: -4s; }
+  @keyframes parol-sway { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+}
+.christmas .home-menu-section { padding-top: 60px; }
+.christmas .holiday-menu-heading { margin-bottom: 22px; }
+.christmas .holiday-menu-heading h2 { margin-bottom: 6px; }
+.christmas .holiday-menu-heading p { color: var(--berry); font-weight: 700; }
+.christmas .home-drink-card { box-shadow: none; background: #fffcf4; }
+.christmas .drink-card-media { background: #e0ebdb; }
+.christmas .home-drink-card:nth-child(even) .drink-card-media { background: #f6e4da; }
+.christmas .drink-card-tag { background: #853043 !important; box-shadow: none; }
+.christmas .home-cta-banner { background: #852738; box-shadow: none; }
+.christmas .home-cta-banner::before { content: none; }
+.christmas .btn-cta-large { background: #fff3d9; box-shadow: none; }
+.christmas .home-footer { background: #103e32; }
+
+@media (max-width: 780px) {
+  .christmas .home-hero-container { grid-template-columns: 1fr; gap: 0; text-align: center; }
+  .christmas .hero-content-col { align-items: center; padding: 36px 0 0; }
+  .christmas .holiday-copy h1 { font-size: clamp(42px, 12vw, 64px); }
+  .holiday-copy p { margin: 16px auto 18px; max-width: 340px; font-size: 15px; }
+  .christmas .hero-visual-col { margin-top: 18px; padding-top: 24px; }
+  .holiday-window { width: 90%; max-width: 360px; }
+  .lantern::before {
+    height: calc(24px + 6%);
+    background: #c59044;
+    width: 1px;
+    border: 0;
+  }
+  .lantern::after {
+    content: '';
+    position: absolute;
+    bottom: calc(99% + 18px + 6%);
+    left: calc(50% - 5px);
+    width: 11px;
+    height: 11px;
+    background: #ffce82;
+    clip-path: polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+  }
+  .lantern-right::before { height: calc(24px + 17%); }
+  .lantern-right::after { bottom: calc(99% + 18px + 17%); }
+  .holiday-window::after { background-size: 20px 20px; }
+  .christmas .hero-cta-group { gap: 16px; flex-wrap: nowrap; }
+  .christmas .hero-cta-group a { font-size: 14px; }
+  .christmas .hero-cta-group .btn-hero-primary { padding: 12px 18px; }
+  .christmas .home-menu-section { padding-top: 40px; }
+  .christmas .home-menu-tabs { gap: 6px; }
+  .christmas .home-menu-tab-btn { font-size: 12px; padding: 9px 8px; }
+  .christmas .home-menu-tab-btn img { display: none; }
+  .christmas .home-cta-banner { padding: 36px 20px; }
+  .christmas .btn-cta-large { font-size: 14px; padding: 14px 22px; }
+}

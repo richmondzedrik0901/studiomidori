@@ -1,0 +1,20 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 174">
+  <defs>
+    <g id="tail">
+      <path d="M29 93Q17 105 25 119T16 160Q30 153 34 135T29 93" fill="#bc3429"/>
+      <path d="M30 95Q39 112 33 123T38 151Q28 143 28 136T30 95" fill="#f7b54a"/>
+      <path d="M25 105l6 4-4 5-6-4zM25 118l9 5-3 5-6-4z" fill="#ffe8ac"/>
+    </g>
+    <g id="ray" stroke="#8e3923" stroke-width="1.2" stroke-linejoin="round">
+      <path d="M60 59L37 50 60 2 83 50Z" fill="#d64a31"/>
+      <path d="M60 59L60 2 83 50Z" fill="#ed8c32"/>
+      <path d="M60 54L51 43 60 18 69 43Z" fill="#ffdc74"/>
+      <path d="M60 29v21" fill="none"/>
+    </g>
+  </defs>
+  <use href="#tail"/><use href="#tail" transform="translate(120) scale(-1 1)"/>
+  <circle cx="60" cy="59" r="45" fill="none" stroke="#be852e" stroke-width="3"/>
+  <circle cx="60" cy="59" r="40" fill="none" stroke="#b97932" stroke-width="2" stroke-dasharray="2 3"/>
+  <use href="#ray"/><use href="#ray" transform="rotate(72 60 59)"/><use href="#ray" transform="rotate(144 60 59)"/><use href="#ray" transform="rotate(216 60 59)"/><use href="#ray" transform="rotate(288 60 59)"/>
+  <path d="M60 39l6 13 14 1-11 10 4 13-13-7-13 7 4-13-11-10 14-1Z" fill="#fff1af" stroke="#ae5128"/>
+</svg>
